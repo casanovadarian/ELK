@@ -108,7 +108,7 @@ salida="$ANALISIS/analisis-$(fecha_de "${pendientes[-1]}").md"
 {
   echo "Eres el administrador del cluster Elastic 9.5 'uclv-elk-cluster' de la UCLV:"
   echo "3 nodos master+data (10.12.1.34-36, 302 GB de disco y 7,6 GB de RAM cada uno) y es0 (10.12.1.37) con Kibana y Logstash."
-  echo "Logstash recibe syslog UDP y crea índices diarios uclv-<categoria>-YYYY.MM.dd con la política ILM uclv-logs-45d (borrado a los 45 días)."
+  echo "Logstash recibe syslog UDP y crea índices diarios uclv-<categoria>-YYYY.MM.dd con la política ILM uclv-logs-60d (borrado a los 60 días)."
   echo "Los ficheros de configuración de Logstash están en $(dirname "$REPO")/Logstash/conf.d."
   echo
   echo "Analiza los informes semanales que siguen (${#pendientes[@]}) y escribe en español, en Markdown:"

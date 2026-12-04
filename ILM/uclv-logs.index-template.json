@@ -3,7 +3,7 @@
   "priority": 200,
   "template": {
     "settings": {
-      "index.lifecycle.name": "uclv-logs-45d",
+      "index.lifecycle.name": "uclv-logs-60d",
       "index.codec": "best_compression",
       "index.mapping.ignore_malformed": true
     },

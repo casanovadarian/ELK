@@ -29,7 +29,7 @@ CONSERVAR_INFORMES_DIAS = 365
 DISCO_AVISO, DISCO_CRITICO = 75, 85  # watermark low de ES = 85 %
 HEAP_AVISO = 85
 SHARDS_NODO_AVISO = 800  # límite por defecto: 1000 por nodo
-RETENCION_DIAS = 45      # política ILM uclv-logs-45d
+RETENCION_DIAS = 60      # política ILM uclv-logs-60d
 
 NIVELES = {"OK": 0, "AVISO": 1, "CRITICO": 2}
 

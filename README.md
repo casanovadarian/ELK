@@ -27,32 +27,36 @@ Cada nodo de Elasticsearch tiene 302 GB de disco (los datos están en `/mnt/dato
 
 Antes no había ninguna política: los índices diarios se acumulaban sin límite. A ~12 GB/día (con réplica), el nodo más lleno habría llegado al watermark del 85 % en unos 11 días.
 
-- **Política `uclv-logs-45d`** (`ILM/uclv-logs-45d.policy.json`):
+- **Política `uclv-logs-60d`** (`ILM/uclv-logs-60d.policy.json`):
   - `hot` desde la creación del índice (prioridad 100).
   - `warm` a los 7 días (prioridad 50). No se pone en solo lectura, porque Logstash puede escribir eventos con retraso en índices de días anteriores.
-  - `delete` a los 45 días.
+  - `delete` a los 60 días (30 → 45 el 2026-10-05; 45 → 60 el 2026-12-04).
 - **Plantilla `uclv-logs`** (`ILM/uclv-logs.index-template.json`): asigna la política a todo índice nuevo `uclv-*`.
 - Se aplicó también a todos los índices existentes.
 
 Aplicar o actualizar (desde un nodo con acceso a ES):
 
 ```bash
-curl -k -u elastic -H 'Content-Type: application/json' -X PUT https://10.12.1.34:9200/_ilm/policy/uclv-logs-45d -d @ILM/uclv-logs-45d.policy.json
+curl -k -u elastic -H 'Content-Type: application/json' -X PUT https://10.12.1.34:9200/_ilm/policy/uclv-logs-60d -d @ILM/uclv-logs-60d.policy.json
 curl -k -u elastic -H 'Content-Type: application/json' -X PUT https://10.12.1.34:9200/_index_template/uclv-logs -d @ILM/uclv-logs.index-template.json
-curl -k -u elastic -H 'Content-Type: application/json' -X PUT 'https://10.12.1.34:9200/uclv-*/_settings' -d '{"index.lifecycle.name":"uclv-logs-45d"}'
+curl -k -u elastic -H 'Content-Type: application/json' -X PUT 'https://10.12.1.34:9200/uclv-*/_settings' -d '{"index.lifecycle.name":"uclv-logs-60d"}'
 ```
 
 > **Ojo al cambiar la retención:** cada índice guarda la definición de la fase en la que está. Al alargar la retención, los índices que ya están en `delete` se siguen borrando con el valor antiguo, salvo que se devuelvan a `warm` con `POST _ilm/move/<índice>`. Eso es lo que se hizo al pasar de 30 a 45 días.
 
-### Capacidad (octubre 2026)
+Al pasar de 45 a 60 días (2026-12-04) se cambió el nombre de la política: los índices en `hot`/`warm` terminan su fase con la definición antigua y toman el `delete` a 60 días de la política nueva. Ninguno estaba en `delete`, así que no hizo falta `_ilm/move`.
 
-| Retención | Ocupación media estimada | ¿Aguanta la caída de un nodo? |
-|---|---|---|
-| 35 días | ~54 % | Sí (máximo recomendado) |
-| 45 días | ~68 % | No: el cluster queda yellow hasta que vuelve el nodo |
-| 50 días | ~74 % | No (máximo absoluto) |
+### Capacidad (diciembre 2026, tras optimizar Logstash)
 
-`uclv-ha-inverso` es el ~74 % del volumen. La optimización del pipeline de Logstash (ver abajo) debería reducirlo a la mitad aproximadamente, lo que permitiría ampliar la retención sin añadir disco.
+Medido con 45 días: ~210 GB de índices con réplica (~4,7 GB/día), disco al 24-32 % por nodo, ~23 shards nuevos al día (1 primario + 1 réplica por índice diario).
+
+| Retención | Disco medio estimado | Si cae un nodo | Shards totales |
+|---|---|---|---|
+| 45 días | ~28 % | ~41 % | ~1.050 |
+| 60 días (actual) | ~37 % | ~53 % | ~1.350 |
+| 90 días | ~52 % | ~76 % | ~2.100 |
+
+El límite ya no es el disco sino los shards: con un nodo caído el cluster admite 2 × `cluster.max_shards_per_node` (1.000) = 2.000 shards, y con el heap de 3,7 GB por nodo conviene no acercarse. Para pasar de ~60 días, antes conviene pasar las familias pequeñas (captivo, sistema, vpn, otros, nginx, dhcp, core-switch) a índices mensuales.
 
 La plantilla `uclv-logs` también define, solo para los índices que se creen a partir de su aplicación:
 - `index.codec: best_compression`;
